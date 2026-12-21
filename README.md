@@ -22,6 +22,12 @@ The API is available at <http://localhost:8001>. Interactive API documentation i
 
 Compose reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` from `.env` for PostgreSQL and the API. The API connects to the database using the Compose service hostname `postgres`. These credentials are for local development only.
 
+Apply the database schema from a separate terminal after starting Compose:
+
+```bash
+docker compose exec api alembic upgrade head
+```
+
 PostgreSQL applies these values only when initializing an empty data volume. If the `postgres_data` volume already exists, keep `.env` values matching the existing database; changing them does not update its user or password. Do not remove the volume unless you intend to delete its data.
 
 The health endpoint confirms that the API responds; it does not check the database connection.
@@ -43,10 +49,16 @@ Requirements: Python 3.14 or newer, [uv](https://docs.astral.sh/uv/), and Docker
    docker compose up -d postgres
    ```
 
-4. Start the API:
+4. Apply the database schema:
 
    ```bash
-   uv run uvicorn main:app --reload
+   uv run alembic upgrade head
+   ```
+
+5. Start the API:
+
+   ```bash
+   uv run uvicorn app.main:app --reload
    ```
 
 The locally running API listens on port `8000`. Stop the database with `docker compose down`; the `postgres_data` volume is preserved.
