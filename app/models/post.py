@@ -1,12 +1,15 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import Integer, ForeignKey, Text, DateTime, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import TimestampMixin, Base
-from app.models.news import NewsItem
+
+if TYPE_CHECKING:
+    from app.models.news import NewsItem
 
 
 class PostStatus(StrEnum):
@@ -35,4 +38,4 @@ class Post(TimestampMixin, Base):
         server_default=PostStatus.new.value,
         nullable=False,
     )
-    news: Mapped[NewsItem] = relationship(back_populates="posts")
+    news: Mapped["NewsItem"] = relationship(back_populates="posts")

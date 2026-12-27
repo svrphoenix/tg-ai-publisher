@@ -65,7 +65,9 @@ The locally running API listens on port `8000`. Stop the database with `docker c
 
 ## API
 
-The currently available endpoint is `GET /api/health`:
+### Health check
+
+`GET /api/health` confirms that the API responds; it does not check the database connection:
 
 ```bash
 curl http://localhost:8001/api/health
@@ -78,6 +80,29 @@ Expected response:
 ```
 
 Use port `8000` instead when running the API locally outside Compose.
+
+### Sources
+
+The source API supports RSS feeds (`type: "rss"`) and Telegram channels (`type: "tg"`). Source URLs must be unique. Telegram identifiers such as `@example_channel` are accepted.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/sources/` | List sources |
+| `POST` | `/api/sources/` | Create a source (`201 Created`) |
+| `GET` | `/api/sources/{source_id}` | Get a source |
+| `PUT` | `/api/sources/{source_id}` | Replace all editable fields |
+| `PATCH` | `/api/sources/{source_id}` | Update the provided fields |
+| `DELETE` | `/api/sources/{source_id}` | Delete a source (`204 No Content`) |
+
+Example:
+
+```bash
+curl -X POST http://localhost:8001/api/sources/ \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"rss","name":"Example feed","url":"https://example.com/rss"}'
+```
+
+Missing source IDs return `404 Not Found`; attempting to create or update a duplicate URL returns `409 Conflict`. Invalid fields return `422 Unprocessable Entity`.
 
 ## Tests
 

@@ -1,9 +1,12 @@
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from app.models.base import TimestampMixin, Base
 from sqlalchemy import UniqueConstraint, Integer, Enum, String, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+if TYPE_CHECKING:
+    from app.models.post import NewsItem
 
 class SourceType(StrEnum):
     rss = "rss"

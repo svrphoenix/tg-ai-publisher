@@ -1,12 +1,15 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from sqlalchemy import UniqueConstraint, Uuid, String, Text, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models import Post
 from app.models.base import TimestampMixin, Base
 from app.models.source import Source
+
+if TYPE_CHECKING:
+    from app.models.post import Post
 
 
 class NewsItem(TimestampMixin, Base):
