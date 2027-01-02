@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from app.api.routes.keywords import router as keywords_router
 from app.api.routes.sources import router as sources_router
 from app.core.exceptions import ConflictError, NotFoundError
 
@@ -21,6 +22,7 @@ async def conflict_handler(_request: Request, exc: ConflictError) -> JSONRespons
     )
 
 app.include_router(sources_router)
+app.include_router(keywords_router)
 
 @app.get("/api/health")
 async def health() -> dict[str, str]:

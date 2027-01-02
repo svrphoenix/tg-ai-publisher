@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, MISSING, model_validator
 
@@ -39,7 +39,7 @@ class SourcePatch(BaseModel):
     enabled: bool | MISSING = MISSING
 
     @model_validator(mode="after")
-    def require_at_least_one_field(self) -> "SourcePatch":
+    def require_at_least_one_field(self) -> Self:
         if not self.model_fields_set:
             raise ValueError("at least one field must be provided")
         return self

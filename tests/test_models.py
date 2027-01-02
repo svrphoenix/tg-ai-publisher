@@ -8,7 +8,7 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import create_engine, event, inspect, select
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -114,18 +114,27 @@ def test_unique_constraints(db: Session, first_obj: object, duplicate_obj: objec
     db.rollback()
 
 
-def test_initial_migration_roundtrip() -> None:
-    migration_path = Path(__file__).parents[1] / "alembic" / "versions" / "0001_initial_models.py"
-    spec = importlib.util.spec_from_file_location("initial_models_migration", migration_path)
+def _load_migration(name: str):
+    migration_path = Path(__file__).parents[1] / "alembic" / "versions" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"{name}_migration", migration_path)
     assert spec is not None and spec.loader is not None
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
+    return migration
+
+
+def test_migrations_roundtrip() -> None:
+    migrations = [
+        _load_migration("0001_initial_models"),
+        _load_migration("0002_keyword_casefold"),
+    ]
 
     engine = create_engine("sqlite://")
     with engine.begin() as conn:
         ctx = MigrationContext.configure(conn)
         with Operations.context(ctx):
-            migration.upgrade()
+            for migration in migrations:
+                migration.upgrade()
             assert set(inspect(conn).get_table_names()) == {
                 "sources",
                 "keywords",
@@ -134,6 +143,27 @@ def test_initial_migration_roundtrip() -> None:
             }
             assert compare_metadata(ctx, Base.metadata) == []
 
-            migration.downgrade()
+            for migration in reversed(migrations):
+                migration.downgrade()
             assert inspect(conn).get_table_names() == []
+    engine.dispose()
+
+
+def test_keyword_migration_rejects_casefold_collisions() -> None:
+    initial_migration = _load_migration("0001_initial_models")
+    keyword_migration = _load_migration("0002_keyword_casefold")
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        ctx = MigrationContext.configure(conn)
+        with Operations.context(ctx):
+            initial_migration.upgrade()
+            conn.execute(
+                text("INSERT INTO keywords (word) VALUES ('Python'), ('python')")
+            )
+            with pytest.raises(RuntimeError, match="collide after Unicode casefold"):
+                keyword_migration.upgrade()
+            assert conn.execute(
+                text("SELECT count(*) FROM keywords")
+            ).scalar_one() == 2
     engine.dispose()

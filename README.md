@@ -104,6 +104,21 @@ curl -X POST http://localhost:8001/api/sources/ \
 
 Missing source IDs return `404 Not Found`; attempting to create or update a duplicate URL returns `409 Conflict`. Invalid fields return `422 Unprocessable Entity`.
 
+### Keywords
+
+Keywords can be managed independently through the following endpoints:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/keywords/` | List keywords |
+| `POST` | `/api/keywords/` | Create a keyword (`201 Created`) |
+| `PATCH` | `/api/keywords/{keyword_id}` | Update a keyword |
+| `DELETE` | `/api/keywords/{keyword_id}` | Delete a keyword (`204 No Content`) |
+
+Keyword uniqueness is case-insensitive, including Unicode case folding. A duplicate word returns `409 Conflict`; a missing ID returns `404 Not Found`, and invalid input returns `422 Unprocessable Entity`.
+
+The keyword matching helper recognizes whole-word Ukrainian inflections using the Ukrainian `pymorphy3` dictionary, including words with apostrophes and hyphens. It normalizes keyword case and whitespace for caching, escapes regex metacharacters, and falls back to case-insensitive exact matching for unknown words and other languages. Empty keywords or text do not match. This helper is not yet connected to news filtering.
+
 ## Tests
 
 Run the test suite with:
